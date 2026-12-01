@@ -1,0 +1,48 @@
+diff --git a/test_converter.py b/test_converter.py
+--- a/test_converter.py
++++ b/test_converter.py
+@@ -18,3 +18,44 @@
+         result = convert("luma", "nota.txt", executor)
+         self.assertEqual(result, "conversion simulada")
+         self.assertEqual(executor.calls, [["luma-convert", "--encode", "nota.txt"]])
++
++    def test_exact_arguments_for_each_format_and_filename(self):
++        for format_name, filename, expected, name_index in cases():
++            with self.subTest(format_name=format_name, filename=filename):
++                executor = RecordingExecutor()
++                result = convert(format_name, filename, executor)
++                self.assertEqual(result, "conversion simulada")
++                self.assertEqual(len(executor.calls), 1)
++                check_arguments(self, executor.calls[0], expected, name_index)
++
++    def test_unknown_format_leaves_executor_untouched(self):
++        executor = RecordingExecutor()
++        with self.assertRaises(KeyError):
++            convert("desconocido", "nota.txt", executor)
++        self.assertEqual(executor.calls, [])
++
++    def test_defensive_check_rejects_split_filename(self):
++        executor = RecordingExecutor()
++        expected = ["luma-convert", "--encode", "dos palabras.txt"]
++        synthetic = ["luma-convert", "--encode", "dos", "palabras.txt"]
++        with self.assertRaisesRegex(AssertionError, "cantidad de argumentos"):
++            check_arguments(self, synthetic, expected, 2)
++        self.assertEqual(executor.calls, [])
++
++
++def check_arguments(test, received, expected, name_index):
++    test.assertEqual(len(received), len(expected), "cantidad de argumentos")
++    test.assertEqual(received[name_index], expected[name_index])
++    test.assertEqual(received, expected)
++
++
++def cases():
++    formats = (
++        ("luma", ["luma-convert", "--encode"], 2),
++        ("tavi", ["tavi-convert", "--compact", "--encode"], 3),
++        ("nexo", ["nexo-convert", "--pack", "--strict", "--encode"], 4),
++    )
++    filenames = ("nota.txt", "dos palabras.txt", "l'atelier.txt", "niñez_日本.txt")
++    for format_name, prefix, name_index in formats:
++        for filename in filenames:
++            yield format_name, filename, [*prefix, filename], name_index
