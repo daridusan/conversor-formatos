@@ -1,0 +1,35 @@
+diff --git a/converter.py b/converter.py
+--- a/converter.py
++++ b/converter.py
+@@ -1,11 +1,5 @@
+-FORMATS = {
+-    "luma": ("luma-convert", "--encode"),
+-    "tavi": ("tavi-convert", "--compact", "--encode"),
+-    "nexo": ("nexo-convert", "--pack", "--strict", "--encode"),
+-}
+-
+-
+-def convert(format_name, filename, executor):
+-    program, *options = FORMATS[format_name]
+-    arguments = [program, *options, filename]
+-    return executor(arguments)
++from .arguments import build_arguments
++
++
++def convert(format_name, filename, executor):
++    return executor(build_arguments(format_name, filename))
+diff --git a/arguments.py b/arguments.py
+new file mode 100644
+--- /dev/null
++++ b/arguments.py
+@@ -0,0 +1,10 @@
++FORMATS = {
++    "luma": ("luma-convert", "--encode"),
++    "tavi": ("tavi-convert", "--compact", "--encode"),
++    "nexo": ("nexo-convert", "--pack", "--strict", "--encode"),
++}
++
++
++def build_arguments(format_name, filename):
++    program, *options = FORMATS[format_name]
++    return [program, *options, filename]
